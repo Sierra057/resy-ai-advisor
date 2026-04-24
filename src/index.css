@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Resy-inspired design system. All colors HSL. */
+
+@layer base {
+  :root {
+    /* Resy dark theme */
+    --background: 0 0% 7%;
+    --foreground: 36 33% 94%;
+
+    --card: 0 0% 10%;
+    --card-foreground: 36 33% 94%;
+
+    --popover: 0 0% 10%;
+    --popover-foreground: 36 33% 94%;
+
+    /* Resy signature red */
+    --primary: 4 67% 51%;
+    --primary-foreground: 36 33% 96%;
+
+    --secondary: 0 0% 14%;
+    --secondary-foreground: 36 33% 94%;
+
+    --muted: 0 0% 14%;
+    --muted-foreground: 36 10% 65%;
+
+    --accent: 0 0% 16%;
+    --accent-foreground: 36 33% 94%;
+
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 36 33% 96%;
+
+    --border: 0 0% 18%;
+    --input: 0 0% 16%;
+    --ring: 4 67% 51%;
+
+    --radius: 0.25rem;
+
+    /* Brand specifics */
+    --resy-red: 4 67% 51%;
+    --resy-cream: 36 33% 94%;
+    --resy-warm-grey: 36 10% 65%;
+    --resy-surface: 0 0% 10%;
+    --resy-surface-elevated: 0 0% 13%;
+
+    --sidebar-background: 0 0% 7%;
+    --sidebar-foreground: 36 33% 94%;
+    --sidebar-primary: 4 67% 51%;
+    --sidebar-primary-foreground: 36 33% 96%;
+    --sidebar-accent: 0 0% 14%;
+    --sidebar-accent-foreground: 36 33% 94%;
+    --sidebar-border: 0 0% 18%;
+    --sidebar-ring: 4 67% 51%;
+  }
+
+  .dark {
+    --background: 0 0% 7%;
+    --foreground: 36 33% 94%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html, body, #root {
+    @apply bg-background text-foreground;
+    min-height: 100vh;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-serif-display {
+    font-family: 'Playfair Display', 'Tiempos', Georgia, serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer components {
+  .resy-chip {
+    @apply inline-flex items-center justify-center rounded-sm px-3 py-1.5 text-xs font-medium uppercase tracking-wider transition-colors;
+  }
+  .resy-chip-time {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+  .resy-chip-outline {
+    @apply border border-border bg-transparent text-foreground hover:bg-accent;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
