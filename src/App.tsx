@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppProvider } from "@/context/AppContext";
 import { DataProvider } from "@/context/DataContext";
+import AskAIDrawer from "@/components/AskAIDrawer";
 import Index from "./pages/Index";
 import Restaurant from "./pages/Restaurant";
 import Hits from "./pages/Hits";
@@ -22,20 +23,21 @@ const App = () => (
       <Toaster />
       <Sonner />
       <DataProvider>
-      <AppProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/restaurant/:id" element={<Restaurant />} />
-            <Route path="/hits" element={<Hits />} />
-            <Route path="/collection/:id" element={<Collection />} />
-            <Route path="/notify" element={<Notify />} />
-            <Route path="/account" element={<Account />} />
-            <Route path="/reservation/confirm" element={<ReservationConfirm />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </AppProvider>
+        <AppProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/restaurant/:id" element={<Restaurant />} />
+              <Route path="/hits" element={<Hits />} />
+              <Route path="/collection/:id" element={<Collection />} />
+              <Route path="/notify" element={<Notify />} />
+              <Route path="/account" element={<Account />} />
+              <Route path="/reservation/confirm" element={<ReservationConfirm />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+            <AskAIDrawer />
+          </BrowserRouter>
+        </AppProvider>
       </DataProvider>
     </TooltipProvider>
   </QueryClientProvider>

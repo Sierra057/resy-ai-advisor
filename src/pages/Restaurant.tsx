@@ -28,7 +28,7 @@ export default function Restaurant() {
   const navigate = useNavigate();
   const { getRestaurant } = useData();
   const r = id ? getRestaurant(id) : undefined;
-  const { favorites, toggleFavorite } = useApp();
+  const { favorites, toggleFavorite, aiDrawerReturnPending, setAiDrawerReturnPending, setAiDrawerOpen } = useApp();
   const [tab, setTab] = useState<typeof TABS[number]>("About");
   const dates = useMemo(buildDates, []);
   const [selectedDate, setSelectedDate] = useState(dates[0].iso);
@@ -53,7 +53,13 @@ export default function Restaurant() {
         <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-transparent to-background" />
         <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => {
+              if (aiDrawerReturnPending) {
+                setAiDrawerReturnPending(false);
+                setAiDrawerOpen(true);
+              }
+              navigate(-1);
+            }}
             className="p-2 rounded-full bg-background/60 backdrop-blur"
             aria-label="Back"
           >

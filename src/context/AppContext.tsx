@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import { supabase, DEMO_USER_ID } from "@/lib/supabase";
 import type { UserProfile } from "@/data/mockData";
 
@@ -19,6 +19,18 @@ export type NotifyRequest = {
   partySize: number;
 };
 
+export type ApiMessage = { role: "user" | "assistant"; content: string };
+export type ChatMsg =
+  | { role: "user"; text: string }
+  | { role: "ai"; text: string }
+  | { role: "ai-results"; text: string; ids: string[] }
+  | { role: "ai-loading" };
+
+export const AI_STARTER: ChatMsg = {
+  role: "ai",
+  text: "Let's find you the perfect table. What city, date, and time are you thinking — and how many people? You can say something like 'NYC, this Friday around 8pm, 2 people' or just pick one of the options below.",
+};
+
 type AppContextValue = {
   user: UserProfile | null;
   loading: boolean;
@@ -30,6 +42,19 @@ type AppContextValue = {
   notifies: NotifyRequest[];
   addNotify: (n: Omit<NotifyRequest, "id">) => Promise<void>;
   removeNotify: (id: string) => Promise<void>;
+  aiDrawerOpen: boolean;
+  setAiDrawerOpen: (v: boolean) => void;
+  aiDisplayMsgs: ChatMsg[];
+  setAiDisplayMsgs: React.Dispatch<React.SetStateAction<ChatMsg[]>>;
+  aiApiMsgs: ApiMessage[];
+  setAiApiMsgs: React.Dispatch<React.SetStateAction<ApiMessage[]>>;
+  aiChatDate: string | null;
+  setAiChatDate: (v: string | null) => void;
+  aiChatParty: number | null;
+  setAiChatParty: (v: number | null) => void;
+  resetAiChat: () => void;
+  aiDrawerReturnPending: boolean;
+  setAiDrawerReturnPending: (v: boolean) => void;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -40,6 +65,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [notifies, setNotifies] = useState<NotifyRequest[]>([]);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const [aiDisplayMsgs, setAiDisplayMsgs] = useState<ChatMsg[]>([AI_STARTER]);
+  const [aiApiMsgs, setAiApiMsgs] = useState<ApiMessage[]>([]);
+  const [aiChatDate, setAiChatDate] = useState<string | null>(null);
+  const [aiChatParty, setAiChatParty] = useState<number | null>(null);
+
+  const [aiDrawerReturnPending, setAiDrawerReturnPending] = useState(false);
+
+  const resetAiChat = () => {
+    setAiDisplayMsgs([AI_STARTER]);
+    setAiApiMsgs([]);
+    setAiChatDate(null);
+    setAiChatParty(null);
+  };
 
   useEffect(() => {
     async function load() {
@@ -159,7 +198,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AppContext.Provider value={{ user, loading, reservations, addReservation, cancelReservation, favorites, toggleFavorite, notifies, addNotify, removeNotify }}>
+    <AppContext.Provider value={{ user, loading, reservations, addReservation, cancelReservation, favorites, toggleFavorite, notifies, addNotify, removeNotify, aiDrawerOpen, setAiDrawerOpen, aiDisplayMsgs, setAiDisplayMsgs, aiApiMsgs, setAiApiMsgs, aiChatDate, setAiChatDate, aiChatParty, setAiChatParty, resetAiChat, aiDrawerReturnPending, setAiDrawerReturnPending }}>
       {children}
     </AppContext.Provider>
   );

@@ -82,4 +82,4 @@ export const collectionImageMap: Record<string, string> = {
   "splurge-worthy":       cHot,
 };
 
-export const cities = ["New York", "Los Angeles", "Miami", "Chicago", "London", "Paris"];
+export const cities = ["New York"];

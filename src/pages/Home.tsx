@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import MobileShell from "@/components/MobileShell";
 import SearchBar, { type SearchFilters } from "@/components/SearchBar";
 import { RestaurantCardWide, RestaurantRow } from "@/components/RestaurantCard";
-import AskAIDrawer from "@/components/AskAIDrawer";
 import { useData } from "@/context/DataContext";
+import { useApp } from "@/context/AppContext";
 import { supabase } from "@/lib/supabase";
 import { Link } from "react-router-dom";
 import { ChevronRight, Sparkles } from "lucide-react";
@@ -18,8 +18,8 @@ function parseTime(t: string): number {
 
 export default function Home() {
   const { restaurants, collections, dataLoading } = useData();
+  const { setAiDrawerOpen } = useApp();
   const [applied, setApplied] = useState<SearchFilters | null>(null);
-  const [askOpen, setAskOpen] = useState(false);
   const [availableIds, setAvailableIds] = useState<Set<string> | null>(null);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
 
@@ -92,15 +92,13 @@ export default function Home() {
         </div>
         <SearchBar onSearch={setApplied} />
         <button
-          onClick={() => setAskOpen(true)}
+          onClick={() => setAiDrawerOpen(true)}
           className="w-full mt-3 flex items-center justify-center gap-2 py-3 rounded-md bg-card border border-white/10 text-sm text-foreground hover:bg-accent transition-colors"
         >
           <Sparkles className="h-4 w-4 text-primary" />
           Not sure where to go? Ask AI
         </button>
       </header>
-
-      <AskAIDrawer open={askOpen} onOpenChange={setAskOpen} />
 
       <section className="mt-2">
         <div className="px-4 mb-3">

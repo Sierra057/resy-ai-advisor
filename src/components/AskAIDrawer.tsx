@@ -1,22 +1,10 @@
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { Sparkles, Send } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useData } from "@/context/DataContext";
+import { useApp } from "@/context/AppContext";
 import { supabase, DEMO_USER_ID } from "@/lib/supabase";
-
-type ApiMessage = { role: "user" | "assistant"; content: string };
-
-type ChatMsg =
-  | { role: "user"; text: string }
-  | { role: "ai"; text: string }
-  | { role: "ai-results"; text: string; ids: string[] }
-  | { role: "ai-loading" };
-
-const STARTER: ChatMsg = {
-  role: "ai",
-  text: "Let's find you the perfect table. What city, date, and time are you thinking — and how many people? You can say something like 'NYC, this Friday around 8pm, 2 people' or just pick one of the options below.",
-};
 
 const SUGGESTIONS = [
   "NYC · Tonight · around 8pm · 2 people",
@@ -36,15 +24,10 @@ function TypingDots() {
   );
 }
 
-function RestaurantResultCard({
-  id,
-  restaurants,
-  onClose,
-}: {
-  id: string;
-  restaurants: ReturnType<typeof useData>["restaurants"];
-  onClose: () => void;
-}) {
+function RestaurantResultCard({ id }: { id: string }) {
+  const { restaurants } = useData();
+  const { setAiDrawerOpen, setAiDrawerReturnPending } = useApp();
+  const navigate = useNavigate();
   const r = restaurants.find((x) => x.id === id);
   if (!r) return null;
   return (
@@ -63,65 +46,57 @@ function RestaurantResultCard({
         <p className="text-[11px] text-muted-foreground truncate">
           {r.slots.slice(0, 3).join("  ·  ")}
         </p>
-        <Link
-          to={`/restaurant/${r.id}`}
-          onClick={onClose}
+        <button
+          onClick={() => {
+            setAiDrawerReturnPending(true);
+            setAiDrawerOpen(false);
+            navigate(`/restaurant/${r.id}`);
+          }}
           className="inline-block mt-1.5 text-[10px] uppercase tracking-widest bg-primary text-primary-foreground px-2.5 py-1 rounded font-semibold"
         >
           Reserve
-        </Link>
+        </button>
       </div>
     </div>
   );
 }
 
-export default function AskAIDrawer({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-}) {
-  const { restaurants } = useData();
-  const [displayMsgs, setDisplayMsgs] = useState<ChatMsg[]>([STARTER]);
-  const [apiMsgs, setApiMsgs] = useState<ApiMessage[]>([]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [chatDate, setChatDate] = useState<string | null>(null);
-  const [chatParty, setChatParty] = useState<number | null>(null);
+export default function AskAIDrawer() {
+  const {
+    aiDrawerOpen,
+    setAiDrawerOpen,
+    aiDisplayMsgs,
+    setAiDisplayMsgs,
+    aiApiMsgs,
+    setAiApiMsgs,
+    aiChatDate,
+    setAiChatDate,
+    aiChatParty,
+    setAiChatParty,
+    resetAiChat,
+  } = useApp();
+
+  const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef(false);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [displayMsgs]);
-
-  useEffect(() => {
-    if (!open) {
-      const t = setTimeout(() => {
-        setDisplayMsgs([STARTER]);
-        setApiMsgs([]);
-        setInput("");
-        setLoading(false);
-        setChatDate(null);
-        setChatParty(null);
-      }, 300);
-      return () => clearTimeout(t);
-    }
-  }, [open]);
+  }, [aiDisplayMsgs]);
 
   const handleSend = async (text: string) => {
     const q = text.trim();
-    if (!q || loading) return;
-    setInput("");
-    setLoading(true);
+    if (!q || loadingRef.current) return;
+    if (inputRef.current) inputRef.current.value = "";
+    loadingRef.current = true;
 
-    const newUserApiMsg: ApiMessage = { role: "user", content: q };
-    const nextApiMsgs = [...apiMsgs, newUserApiMsg];
-    setApiMsgs(nextApiMsgs);
+    const newUserApiMsg = { role: "user" as const, content: q };
+    const nextApiMsgs = [...aiApiMsgs, newUserApiMsg];
+    setAiApiMsgs(nextApiMsgs);
 
-    setDisplayMsgs((prev) => [
+    setAiDisplayMsgs((prev) => [
       ...prev,
       { role: "user", text: q },
       { role: "ai-loading" },
@@ -132,24 +107,19 @@ export default function AskAIDrawer({
         body: {
           messages: nextApiMsgs,
           userId: DEMO_USER_ID,
-          date: chatDate,
-          partySize: chatParty,
+          date: aiChatDate,
+          partySize: aiChatParty,
         },
       });
 
       if (error) throw error;
 
-      // Store date/party extracted by Claude for use in subsequent turns
-      if (data.extractedDate) setChatDate(data.extractedDate);
-      if (data.extractedPartySize) setChatParty(data.extractedPartySize);
+      if (data.extractedDate) setAiChatDate(data.extractedDate);
+      if (data.extractedPartySize) setAiChatParty(data.extractedPartySize);
 
-      const assistantApiMsg: ApiMessage = {
-        role: "assistant",
-        content: data.message,
-      };
-      setApiMsgs((prev) => [...prev, assistantApiMsg]);
+      setAiApiMsgs((prev) => [...prev, { role: "assistant", content: data.message }]);
 
-      setDisplayMsgs((prev) => {
+      setAiDisplayMsgs((prev) => {
         const withoutLoader = prev.filter((m) => m.role !== "ai-loading");
         if (data.restaurantIds?.length > 0) {
           return [
@@ -161,34 +131,41 @@ export default function AskAIDrawer({
       });
     } catch (err) {
       console.error("AI chat error:", err);
-      setApiMsgs((prev) => prev.slice(0, -1));
-      setDisplayMsgs((prev) => [
+      setAiApiMsgs((prev) => prev.slice(0, -1));
+      setAiDisplayMsgs((prev) => [
         ...prev.filter((m) => m.role !== "ai-loading"),
-        {
-          role: "ai",
-          text: "Sorry, I couldn't connect right now. Please try again.",
-        },
+        { role: "ai", text: "Sorry, I couldn't connect right now. Please try again." },
       ]);
     } finally {
-      setLoading(false);
+      loadingRef.current = false;
     }
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={aiDrawerOpen} onOpenChange={setAiDrawerOpen}>
       <SheetContent
         side="bottom"
         className="h-[85vh] bg-card border-border p-0 flex flex-col rounded-t-2xl"
       >
         <SheetHeader className="px-4 pt-4 pb-3 border-b border-border shrink-0">
-          <SheetTitle className="flex items-center gap-2 text-base font-medium">
-            <Sparkles className="h-4 w-4 text-primary" />
-            Ask Resy AI
-          </SheetTitle>
+          <div className="flex items-center justify-between">
+            <SheetTitle className="flex items-center gap-2 text-base font-medium">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Ask Resy AI
+            </SheetTitle>
+            {aiApiMsgs.length > 0 && (
+              <button
+                onClick={resetAiChat}
+                className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
+              >
+                New chat
+              </button>
+            )}
+          </div>
         </SheetHeader>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-          {displayMsgs.map((m, i) => {
+          {aiDisplayMsgs.map((m, i) => {
             if (m.role === "user") {
               return (
                 <div key={i} className="flex justify-end">
@@ -213,7 +190,6 @@ export default function AskAIDrawer({
               );
             }
 
-            // ai-results
             return (
               <div key={i} className="space-y-2.5">
                 <div className="flex justify-start">
@@ -223,19 +199,14 @@ export default function AskAIDrawer({
                 </div>
                 <div className="space-y-2">
                   {m.ids.map((id) => (
-                    <RestaurantResultCard
-                      key={id}
-                      id={id}
-                      restaurants={restaurants}
-                      onClose={() => onOpenChange(false)}
-                    />
+                    <RestaurantResultCard key={id} id={id} />
                   ))}
                 </div>
               </div>
             );
           })}
 
-          {displayMsgs.length === 1 && (
+          {aiDisplayMsgs.length === 1 && (
             <div className="pt-1 space-y-2">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
                 Try asking
@@ -257,20 +228,17 @@ export default function AskAIDrawer({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleSend(input);
+              handleSend(inputRef.current?.value ?? "");
             }}
             className="flex items-center gap-2 bg-background border border-border rounded-full px-4 py-2"
           >
             <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
+              ref={inputRef}
               placeholder="Tell me what you're craving…"
               className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground"
-              disabled={loading}
             />
             <button
               type="submit"
-              disabled={!input.trim() || loading}
               className="h-8 w-8 flex items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40 transition-opacity"
             >
               <Send className="h-4 w-4" />
