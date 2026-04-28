@@ -1,6 +1,5 @@
 import { useRef, useEffect } from "react";
-import { Sparkles, Send } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sparkles, Send, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useData } from "@/context/DataContext";
 import { useApp } from "@/context/AppContext";
@@ -142,27 +141,46 @@ export default function AskAIDrawer() {
   };
 
   return (
-    <Sheet open={aiDrawerOpen} onOpenChange={setAiDrawerOpen}>
-      <SheetContent
-        side="bottom"
-        className="h-[85vh] bg-card border-border p-0 flex flex-col rounded-t-2xl"
+    <>
+      {/* Backdrop — only covers the mobile shell width */}
+      <div
+        className={`fixed inset-0 z-40 transition-opacity duration-300 pointer-events-none
+          ${aiDrawerOpen ? "opacity-100 pointer-events-auto" : "opacity-0"}`}
+        style={{ background: "rgba(0,0,0,0.5)" }}
+        onClick={() => setAiDrawerOpen(false)}
+      />
+
+      {/* Drawer — constrained to mobile shell width */}
+      <div
+        className={`fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-50
+          h-[85vh] bg-card border-t border-border flex flex-col rounded-t-2xl
+          transition-transform duration-300 ease-in-out
+          ${aiDrawerOpen ? "translate-y-0" : "translate-y-full"}`}
       >
-        <SheetHeader className="px-4 pt-4 pb-3 border-b border-border shrink-0">
+        <div className="px-4 pt-4 pb-3 border-b border-border shrink-0">
           <div className="flex items-center justify-between">
-            <SheetTitle className="flex items-center gap-2 text-base font-medium">
+            <span className="flex items-center gap-2 text-base font-medium">
               <Sparkles className="h-4 w-4 text-primary" />
               Ask Resy AI
-            </SheetTitle>
-            {aiApiMsgs.length > 0 && (
+            </span>
+            <div className="flex items-center gap-3">
+              {aiApiMsgs.length > 0 && (
+                <button
+                  onClick={resetAiChat}
+                  className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  New chat
+                </button>
+              )}
               <button
-                onClick={resetAiChat}
-                className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setAiDrawerOpen(false)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
-                New chat
+                <X className="h-4 w-4" />
               </button>
-            )}
+            </div>
           </div>
-        </SheetHeader>
+        </div>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
           {aiDisplayMsgs.map((m, i) => {
@@ -245,7 +263,7 @@ export default function AskAIDrawer() {
             </button>
           </form>
         </div>
-      </SheetContent>
-    </Sheet>
+      </div>
+    </>
   );
 }
